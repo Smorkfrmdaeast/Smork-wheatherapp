@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SMORK Weather App</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:system-ui;
+  min-height:100vh;
+  color:#fff;
+  background:linear-gradient(135deg,#071120,#0f2440,#16355e);
+  transition:0.4s ease;
+}
+.glass{
+  background:rgba(255,255,255,.08);
+  backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.08);
+}
+.fadein{
+  animation:fade .5s ease;
+}
+@keyframes fade{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.hour-scroll{
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+.hour-scroll::-webkit-scrollbar{display:none}
+.spin{
+  animation:spin 1s linear infinite;
+}
+@keyframes spin{
+  to{transform:rotate(360deg)}
+}
+</style>
+</head>
+
+<body id="body" class="p-4 md:p-8">
+
+<!-- HEADER -->
+<div class="max-w-6xl mx-auto">
+
+<div class="flex flex-col md:flex-row gap-3 md:items-center md:justify-between mb-6">
+  <div>
+    <h1 class="text-2xl md:text-4xl font-bold">☁️ SMORK Weather</h1>
+    <p class="text-slate-300 text-sm">Premium live weather dashboard</p>
+  </div>
+
+  <div class="flex gap-2 w-full md:w-auto">
+    <input id="cityInput" type="text" placeholder="Search city..."
+      class="flex-1 md:w-72 px-4 py-3 rounded-xl text-white bg-white/10 outline-none border border-white/10"/>
+
+    <button onclick="searchWeather()"
+      class="px-4 py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 font-semibold">
+      Search
+    </button>
+
+    <button onclick="getLocationWeather()"
+      class="px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-500">
+      <i class="fa-solid fa-location-crosshairs"></i>
+    </button>
+  </div>
+</div>
+
+<!-- MAIN GRID -->
+<div class="grid lg:grid-cols-3 gap-5">
+
+<!-- LEFT -->
+<div class="lg:col-span-2 space-y-5">
+
+<!-- HERO CARD -->
+<div id="heroCard" class="glass rounded-3xl p-6 min-h-[280px] flex items-center justify-center">
+  <div class="text-center text-slate-300">
+    <i class="fa-solid fa-cloud text-5xl mb-4"></i>
+    <p>Search any city to view live weather</p>
+  </div>
+</div>
+
+<!-- HOURLY -->
+<div class="glass rounded-3xl p-5">
+  <div class="flex justify-between mb-4">
+    <h2 class="font-bold">Hourly Forecast</h2>
+    <span class="text-sm text-slate-300">Next Hours</span>
+  </div>
+  <div id="hourly" class="hour-scroll flex gap-3"></div>
+</div>
+
+<!-- 7 DAYS -->
+<div class="glass rounded-3xl p-5">
+  <h2 class="font-bold mb-4">7 Day Forecast</h2>
+  <div id="weekly" class="grid sm:grid-cols-2 gap-3"></div>
+</div>
+
+</div>
+
+<!-- RIGHT -->
+<div class="space-y-5">
+
+<!-- DETAILS -->
+<div class="glass rounded-3xl p-5">
+  <h2 class="font-bold mb-4">Weather Details</h2>
+
+  <div id="details" class="grid grid-cols-2 gap-3 text-sm">
+    <div class="glass rounded-2xl p-3">Humidity<br><span class="text-slate-300">--</span></div>
+    <div class="glass rounded-2xl p-3">Wind<br><span class="text-slate-300">--</span></div>
+    <div class="glass rounded-2xl p-3">Pressure<br><span class="text-slate-300">--</span></div>
+    <div class="glass rounded-2xl p-3">Visibility<br><span class="text-slate-300">--</span></div>
+  </div>
+</div>
+
+<!-- FAVORITES -->
+<div class="glass rounded-3xl p-5">
+  <div class="flex justify-between mb-4">
+    <h2 class="font-bold">Favorites</h2>
+    <button onclick="saveFavorite()" class="text-cyan-300 text-sm">+ Save</button>
+  </div>
+  <div id="favorites" class="space-y-2"></div>
+</div>
+
+</div>
+</div>
+
+<!-- FOOTER -->
+<footer class="mt-10 glass rounded-3xl p-5">
+  <div class="flex flex-wrap gap-4 justify-center text-xl mb-4">
+    <a href="https://github.com/Smorkfrmdaeast" target="_blank"><i class="fa-brands fa-github"></i></a>
+    <a href="https://www.linkedin.com/in/smorkfrmdaeast" target="_blank"><i class="fa-brands fa-linkedin"></i></a>
+    <a href="https://www.instagram.com/smork_frmdaeast?igsh=MWwwMHowMGhvcmY0dg==" target="_blank"><i class="fa-brands fa-instagram"></i></a>
+    <a href="https://www.facebook.com/share/1DhHJPTRXL/" target="_blank"><i class="fa-brands fa-facebook"></i></a>
+    <a href="mailto:ifeanyinuels32@gmail.com"><i class="fa-solid fa-envelope"></i></a>
+  </div>
+
+  <p class="text-center text-slate-300 text-sm">
+    Built by SMORK • Frontend Developer • Software Engineer
+  </p>
+</footer>
+
+</div>
+
+<script>
+/* =========================
+   INSERT YOUR API KEY HERE
+========================= */
+const API_KEY = "YOUR_OPENWEATHERMAP_API_KEY";
+
+let currentCity = "";
+
+/* START */
+loadFavorites();
+loadLastCity();
+
+/* SEARCH */
+async function searchWeather(){
+  const city = document.getElementById("cityInput").value.trim();
+  if(!city) return;
+  currentCity = city;
+  localStorage.setItem("lastCity", city);
+  await fetchWeather(city);
+}
+
+/* LOCATION */
+function getLocationWeather(){
+  if(!navigator.geolocation){
+    alert("Geolocation not supported");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const {latitude, longitude} = pos.coords;
+
+    loading();
+
+    const res = await fetch(
+      `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${API_KEY}`
+    );
+    const data = await res.json();
+
+    currentCity = data.name;
+    document.getElementById("cityInput").value = data.name;
+    localStorage.setItem("lastCity", data.name);
+    renderCurrent(data);
+    fetchForecast(data.coord.lat, data.coord.lon);
+  });
+}
+
+/* FETCH CITY WEATHER */
+async function fetchWeather(city){
+  try{
+    loading();
+
+    const res = await fetch(
+      `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`
+    );
+    const data = await res.json();
+
+    if(data.cod != 200){
+      errorState("City not found");
+      return;
+    }
+
+    renderCurrent(data);
+    fetchForecast(data.coord.lat, data.coord.lon);
+
+  }catch{
+    errorState("Network error");
+  }
+}
+
+/* FORECAST */
+async function fetchForecast(lat,lon){
+  const res = await fetch(
+    `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
+  );
+
+  const data = await res.json();
+
+  renderHourly(data.list.slice(0,8));
+  renderWeekly(data.list);
+}
+
+/* HERO */
+function renderCurrent(data){
+  const temp = Math.round(data.main.temp);
+  const feels = Math.round(data.main.feels_like);
+  const weather = data.weather[0].main;
+  const desc = data.weather[0].description;
+  const icon = iconMap(weather);
+
+  document.getElementById("heroCard").innerHTML = `
+  <div class="fadein w-full">
+    <div class="flex justify-between items-start gap-4">
+      <div>
+        <p class="text-slate-300">${data.name}, ${data.sys.country}</p>
+        <h2 class="text-6xl font-bold mt-2">${temp}°C</h2>
+        <p class="mt-2 text-lg">${weather}</p>
+        <p class="text-slate-300 text-sm capitalize">${desc}</p>
+      </div>
+
+      <div class="text-6xl">${icon}</div>
+    </div>
+
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 text-sm">
+      <div class="glass p-3 rounded-2xl">Feels Like<br>${feels}°C</div>
+      <div class="glass p-3 rounded-2xl">Humidity<br>${data.main.humidity}%</div>
+      <div class="glass p-3 rounded-2xl">Wind<br>${data.wind.speed} m/s</div>
+      <div class="glass p-3 rounded-2xl">Pressure<br>${data.main.pressure}</div>
+    </div>
+  </div>
+  `;
+
+  document.getElementById("details").innerHTML = `
+    <div class="glass rounded-2xl p-3">Humidity<br><span>${data.main.humidity}%</span></div>
+    <div class="glass rounded-2xl p-3">Wind<br><span>${data.wind.speed} m/s</span></div>
+    <div class="glass rounded-2xl p-3">Pressure<br><span>${data.main.pressure}</span></div>
+    <div class="glass rounded-2xl p-3">Visibility<br><span>${(data.visibility/1000).toFixed(1)} km</span></div>
+  `;
+
+  setBackground(weather);
+}
+
+/* HOURLY */
+function renderHourly(list){
+  const wrap = document.getElementById("hourly");
+  wrap.innerHTML = "";
+
+  list.forEach(item=>{
+    const hr = item.dt_txt.split(" ")[1].slice(0,5);
+    wrap.innerHTML += `
+      <div class="glass min-w-[90px] rounded-2xl p-3 text-center fadein">
+        <p class="text-sm">${hr}</p>
+        <p class="text-2xl my-2">${iconMap(item.weather[0].main)}</p>
+        <p>${Math.round(item.main.temp)}°</p>
+      </div>
+    `;
+  });
+}
+
+/* WEEKLY */
+function renderWeekly(list){
+  const box = document.getElementById("weekly");
+  box.innerHTML = "";
+
+  for(let i=0;i<7;i++){
+    const item = list[i*4] || list[list.length-1];
+    const day = new Date(item.dt_txt).toLocaleDateString("en-US",{weekday:"long"});
+
+    box.innerHTML += `
+      <div class="glass rounded-2xl p-4 flex justify-between items-center fadein">
+        <div>
+          <p class="font-semibold">${day}</p>
+          <p class="text-slate-300 text-sm">${item.weather[0].main}</p>
+        </div>
+
+        <div class="text-right">
+          <p class="text-xl">${iconMap(item.weather[0].main)}</p>
+          <p>${Math.round(item.main.temp)}°C</p>
+        </div>
+      </div>
+    `;
+  }
+}
+
+/* FAVORITES */
+function saveFavorite(){
+  if(!currentCity) return;
+
+  let fav = JSON.parse(localStorage.getItem("favCities")) || [];
+  if(!fav.includes(currentCity)) fav.push(currentCity);
+
+  localStorage.setItem("favCities", JSON.stringify(fav));
+  loadFavorites();
+}
+
+function loadFavorites(){
+  const fav = JSON.parse(localStorage.getItem("favCities")) || [];
+  const box = document.getElementById("favorites");
+  box.innerHTML = "";
+
+  fav.forEach(city=>{
+    box.innerHTML += `
+      <button onclick="quickCity('${city}')"
+      class="block w-full text-left glass rounded-xl px-3 py-2 hover:bg-white/10">
+      ${city}
+      </button>
+    `;
+  });
+}
+
+function quickCity(city){
+  document.getElementById("cityInput").value = city;
+  currentCity = city;
+  fetchWeather(city);
+}
+
+/* LAST CITY */
+function loadLastCity(){
+  const city = localStorage.getItem("lastCity");
+  if(city){
+    document.getElementById("cityInput").value = city;
+    currentCity = city;
+    fetchWeather(city);
+  }
+}
+
+/* STATES */
+function loading(){
+  document.getElementById("heroCard").innerHTML = `
+  <div class="text-center">
+    <i class="fa-solid fa-spinner spin text-4xl"></i>
+    <p class="mt-3 text-slate-300">Loading weather...</p>
+  </div>`;
+}
+
+function errorState(msg){
+  document.getElementById("heroCard").innerHTML = `
+  <div class="text-center text-red-300">
+    <i class="fa-solid fa-circle-exclamation text-4xl mb-3"></i>
+    <p>${msg}</p>
+  </div>`;
+}
+
+/* ICONS */
+function iconMap(type){
+  if(type.includes("Cloud")) return "☁️";
+  if(type.includes("Rain")) return "🌧️";
+  if(type.includes("Thunder")) return "⛈️";
+  if(type.includes("Snow")) return "❄️";
+  if(type.includes("Clear")) return "☀️";
+  return "🌤️";
+}
+
+/* BG */
+function setBackground(type){
+  const body = document.getElementById("body");
+
+  if(type.includes("Rain")){
+    body.style.background="linear-gradient(135deg,#071120,#102a43,#1b4965)";
+  }else if(type.includes("Cloud")){
+    body.style.background="linear-gradient(135deg,#1e293b,#334155,#475569)";
+  }else if(type.includes("Clear")){
+    body.style.background="linear-gradient(135deg,#0f172a,#0369a1,#06b6d4)";
+  }else{
+    body.style.background="linear-gradient(135deg,#071120,#0f2440,#16355e)";
+  }
+}
+</script>
+
+</body>
+  </html>
