@@ -2,289 +2,349 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>SMORK Weather Pro</title>
 
 <script src="https://cdn.tailwindcss.com"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
 <style>
+:root{
+--bg1:#071120;
+--bg2:#0f2440;
+--glass:rgba(255,255,255,.08);
+--text:#fff;
+}
+
 body{
-  font-family:system-ui;
-  transition:0.4s ease;
+margin:0;
+font-family:Inter,system-ui,sans-serif;
+background:linear-gradient(135deg,var(--bg1),var(--bg2));
+color:var(--text);
+overflow-x:hidden;
+scroll-behavior:smooth;
+transition:.4s ease;
 }
 
-/* THEMES */
-.dark{
-  background:linear-gradient(135deg,#071120,#0f2440,#16355e);
-  color:white;
-}
-.light{
-  background:linear-gradient(135deg,#eef2ff,#ffffff,#dbeafe);
-  color:#111;
+body.light{
+--bg1:#f1f5f9;
+--bg2:#dbeafe;
+--glass:rgba(255,255,255,.65);
+--text:#111;
 }
 
-/* GLASS */
 .glass{
-  background:rgba(255,255,255,0.08);
-  backdrop-filter:blur(15px);
-  border-radius:16px;
-  border:1px solid rgba(255,255,255,0.1);
-  padding:15px;
+background:var(--glass);
+backdrop-filter:blur(18px);
+border:1px solid rgba(255,255,255,.08);
+border-radius:22px;
+box-shadow:0 10px 35px rgba(0,0,0,.15);
 }
 
-/* BACKGROUND ANIMATIONS */
-.rain::before,
-.sun::before,
-.cloud::before{
-  content:"";
-  position:fixed;
-  inset:0;
-  z-index:-1;
-  opacity:0.25;
+.fade-up{
+opacity:0;
+transform:translateY(30px);
+transition:1s ease;
 }
 
-.rain::before{
-  background:url("https://i.gifer.com/7VE.gif");
-  background-size:cover;
+.fade-up.show{
+opacity:1;
+transform:translateY(0);
 }
 
-.sun::before{
-  background:radial-gradient(circle,#ffd70033,#0000);
+.float{
+animation:float 4s ease-in-out infinite;
 }
 
-.cloud::before{
-  background:url("https://i.gifer.com/4T9P.gif");
-  background-size:cover;
+@keyframes float{
+0%,100%{transform:translateY(0)}
+50%{transform:translateY(-10px)}
 }
 
-.btn{
-  padding:10px 14px;
-  border-radius:12px;
+.spin{
+animation:spin 1s linear infinite;
 }
 
-/* ANIMATION */
-.fade{animation:fade .4s ease}
-@keyframes fade{
-  from{opacity:0;transform:translateY(10px)}
-  to{opacity:1;transform:translateY(0)}
+@keyframes spin{
+to{transform:rotate(360deg)}
+}
+
+nav{
+position:sticky;
+top:0;
+z-index:999;
+backdrop-filter:blur(18px);
+background:rgba(0,0,0,.25);
+}
+
+body.light nav{
+background:rgba(255,255,255,.55);
+}
+
+.weather-bg{
+position:fixed;
+inset:0;
+pointer-events:none;
+overflow:hidden;
+z-index:-1;
+}
+
+.bubble{
+position:absolute;
+width:6px;
+height:6px;
+border-radius:50%;
+background:rgba(255,255,255,.3);
+animation:rise 10s linear infinite;
+}
+
+@keyframes rise{
+from{transform:translateY(100vh)}
+to{transform:translateY(-20vh)}
 }
 </style>
 </head>
 
-<body id="body" class="dark">
+<body>
 
-<!-- HEADER -->
-<div class="flex justify-between items-center p-4">
-  <h1 class="text-xl md:text-2xl font-bold">☁️ SMORK WEATHER PRO</h1>
+<div class="weather-bg" id="particles"></div>
 
-  <div class="flex gap-2">
-    <button onclick="toggleTheme()" class="glass btn">🌙</button>
-    <button onclick="getLocationWeather()" class="glass btn">📍</button>
-  </div>
+<!-- NAV -->
+<nav class="px-5 py-4 flex justify-between items-center">
+<h1 class="font-bold text-lg md:text-2xl">🌍 SMORK WEATHER</h1>
+
+<div class="flex gap-2">
+<a href="#home" class="glass px-4 py-2">Home</a>
+<a href="#features" class="glass px-4 py-2">Features</a>
+<a href="#about" class="glass px-4 py-2">About</a>
+<button onclick="toggleTheme()" class="glass px-4 py-2">🌙</button>
+</div>
+</nav>
+
+<!-- PAGE 1 -->
+<section id="home" class="min-h-screen px-4 py-10">
+
+<div class="max-w-6xl mx-auto">
+
+<div class="text-center mb-10 fade-up">
+<h2 class="text-4xl md:text-6xl font-black mb-4">REAL TIME WEATHER</h2>
+<p class="opacity-80 text-lg">Modern iOS / Android inspired live weather experience</p>
 </div>
 
 <!-- SEARCH -->
-<div class="p-4 flex gap-2">
-  <input id="city" placeholder="Search city..."
-  class="flex-1 p-3 rounded-xl bg-white/10 outline-none">
+<div class="glass p-4 max-w-2xl mx-auto flex gap-2 fade-up">
+<input id="cityInput" placeholder="Search city..."
+class="w-full bg-transparent outline-none px-3 py-2">
 
-  <button onclick="searchWeather()" class="glass btn">Search</button>
+<button onclick="searchWeather()" class="glass px-4 py-2">Search</button>
+
+<button onclick="getLocationWeather()" class="glass px-4 py-2">
+<i class="fa-solid fa-location-crosshairs"></i>
+</button>
 </div>
 
 <!-- MAIN -->
-<div class="p-4 grid md:grid-cols-2 gap-4">
+<div class="grid md:grid-cols-2 gap-5 mt-8">
 
-<!-- WEATHER -->
-<div class="glass fade">
-  <div id="weatherBox" class="text-center">
-    Search city or use location
-  </div>
+<div id="heroCard" class="glass p-8 min-h-[320px] flex items-center justify-center fade-up">
+<div class="text-center">
+<i class="fa-solid fa-cloud text-6xl mb-4 float"></i>
+<p>Search any city to begin</p>
+</div>
 </div>
 
-<!-- CHART -->
-<div class="glass fade">
-  <canvas id="chart"></canvas>
+<div class="glass p-6 fade-up">
+<h3 class="font-bold text-xl mb-4">Weather Details</h3>
+<div id="details" class="grid grid-cols-2 gap-3 text-sm">
+<div class="glass p-3">Humidity --</div>
+<div class="glass p-3">Wind --</div>
+<div class="glass p-3">Pressure --</div>
+<div class="glass p-3">Feels --</div>
+</div>
 </div>
 
 </div>
 
-<!-- FAVORITES -->
-<div class="p-4">
-  <h3 class="font-bold mb-2">Favorites</h3>
-  <div id="favBox" class="flex flex-wrap gap-2"></div>
 </div>
+
+</section>
+
+<!-- PAGE 2 -->
+<section id="features" class="min-h-screen px-4 py-16">
+
+<div class="max-w-6xl mx-auto">
+
+<h2 class="text-4xl font-black text-center mb-10 fade-up">WHY THIS APP</h2>
+
+<div class="grid md:grid-cols-3 gap-5">
+
+<div class="glass p-6 fade-up">
+<h3 class="font-bold text-xl mb-2">⚡ Fast UI</h3>
+<p>Smooth responsive design with premium mobile feel.</p>
+</div>
+
+<div class="glass p-6 fade-up">
+<h3 class="font-bold text-xl mb-2">🌍 Auto Location</h3>
+<p>Detect your location and show instant weather.</p>
+</div>
+
+<div class="glass p-6 fade-up">
+<h3 class="font-bold text-xl mb-2">🌙 Dark / Light</h3>
+<p>Switch themes with one tap beautifully.</p>
+</div>
+
+<div class="glass p-6 fade-up">
+<h3 class="font-bold text-xl mb-2">📱 Real Device Feel</h3>
+<p>Designed like iOS and Android apps.</p>
+</div>
+
+<div class="glass p-6 fade-up">
+<h3 class="font-bold text-xl mb-2">☁️ Live API</h3>
+<p>Powered by OpenWeather real-time system.</p>
+</div>
+
+<div class="glass p-6 fade-up">
+<h3 class="font-bold text-xl mb-2">🎨 Motion Design</h3>
+<p>Scroll animations and floating effects.</p>
+</div>
+
+</div>
+
+</div>
+
+</section>
+
+<!-- ABOUT -->
+<section id="about" class="px-4 py-16">
+
+<div class="max-w-4xl mx-auto glass p-8 fade-up">
+<h2 class="text-3xl font-black mb-4">About SMORK</h2>
+
+<p class="leading-8 opacity-85">
+SMORK Weather Pro is a professional frontend project built to showcase real UI engineering,
+responsive design, API integration, motion effects, and premium user experience.
+Created by SMORK as part of a growing journey in tech and software development.
+</p>
 
 <!-- SOCIAL LINKS -->
-<div class="p-4">
-  <div class="glass text-center">
+<div class="flex flex-wrap gap-4 mt-8 text-2xl">
 
-    <h3 class="font-bold mb-3">Connect with Me</h3>
+<a href="https://github.com/Smorkfrmdaeast" target="_blank"><i class="fab fa-github"></i></a>
 
-    <div class="flex justify-center gap-5 text-2xl flex-wrap">
+<a href="https://www.linkedin.com/in/smorkfrmdaeast" target="_blank"><i class="fab fa-linkedin"></i></a>
 
-      <a href="https://instagram.com/smork_frmdaeast" target="_blank">
-        <i class="fab fa-instagram"></i>
-      </a>
+<a href="https://www.instagram.com/smork_frmdaeast" target="_blank"><i class="fab fa-instagram"></i></a>
 
-      <a href="https://facebook.com/share/1DhHJPTRXL/" target="_blank">
-        <i class="fab fa-facebook"></i>
-      </a>
+<a href="https://www.facebook.com/share/1DhHJPTRXL/" target="_blank"><i class="fab fa-facebook"></i></a>
 
-      <a href="https://www.linkedin.com/in/smorkfrmdaeast" target="_blank">
-        <i class="fab fa-linkedin"></i>
-      </a>
+<a href="mailto:ifeanyinuels32@gmail.com"><i class="fa-solid fa-envelope"></i></a>
 
-      <a href="https://github.com/Smorkfrmdaeast" target="_blank">
-        <i class="fab fa-github"></i>
-      </a>
-
-      <a href="mailto:ifeanyinuels32@gmail.com">
-        <i class="fas fa-envelope"></i>
-      </a>
-
-      <a href="https://wa.me/2349019071679" target="_blank">
-        <i class="fab fa-whatsapp"></i>
-      </a>
-
-    </div>
-
-    <p class="text-sm mt-3 opacity-70">
-      Built by SMORK ♿💫 • Software Engineer
-    </p>
-
-  </div>
 </div>
 
+</div>
+
+</section>
+
 <script>
+const API_KEY="48f2e2d483db1224f1d43f4d99bc4822";
 
-const API_KEY = "YOUR_OPENWEATHERMAP_API_KEY";
-
-let currentCity = "";
-let chart;
+/* THEME */
+function toggleTheme(){
+document.body.classList.toggle("light");
+}
 
 /* SEARCH */
 async function searchWeather(){
-  const city = document.getElementById("city").value;
-  if(!city) return;
-  fetchWeather(city);
-}
-
-/* WEATHER */
-async function fetchWeather(city){
-  const res = await fetch(
-    `https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`
-  );
-
-  const data = await res.json();
-  if(data.cod != 200) return alert("City not found");
-
-  currentCity = city;
-
-  renderWeather(data);
-  fetchForecast(data.coord.lat, data.coord.lon);
+const city=document.getElementById("cityInput").value.trim();
+if(!city)return;
+fetchWeather(city);
 }
 
 /* LOCATION */
 function getLocationWeather(){
-  navigator.geolocation.getCurrentPosition(async pos=>{
-    const lat = pos.coords.latitude;
-    const lon = pos.coords.longitude;
+if(!navigator.geolocation)return;
 
-    const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
-    );
+document.getElementById("heroCard").innerHTML=`
+<div class="text-center">
+<i class="fa-solid fa-spinner spin text-5xl"></i>
+<p class="mt-3">Getting location...</p>
+</div>`;
 
-    const data = await res.json();
-    currentCity = data.name;
-    document.getElementById("city").value = data.name;
+navigator.geolocation.getCurrentPosition(async(pos)=>{
+const lat=pos.coords.latitude;
+const lon=pos.coords.longitude;
 
-    renderWeather(data);
-    fetchForecast(lat,lon);
-  });
+const res=await fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`);
+const data=await res.json();
+
+renderWeather(data);
+});
+}
+
+/* FETCH */
+async function fetchWeather(city){
+document.getElementById("heroCard").innerHTML=`
+<div class="text-center">
+<i class="fa-solid fa-spinner spin text-5xl"></i>
+<p class="mt-3">Loading...</p>
+</div>`;
+
+const res=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${city}&units=metric&appid=${API_KEY}`);
+const data=await res.json();
+
+renderWeather(data);
 }
 
 /* RENDER */
 function renderWeather(data){
 
-  const w = data.weather[0].main;
-  setBg(w);
+document.getElementById("heroCard").innerHTML=`
+<div class="text-center w-full">
+<div class="text-7xl mb-4 float">${icon(data.weather[0].main)}</div>
+<h2 class="text-6xl font-black">${Math.round(data.main.temp)}°C</h2>
+<p class="text-2xl mt-2">${data.name}</p>
+<p class="opacity-75">${data.weather[0].description}</p>
+</div>
+`;
 
-  document.getElementById("weatherBox").innerHTML = `
-    <div class="fade">
-      <h2 class="text-3xl font-bold">${data.name}</h2>
-      <p class="text-6xl my-3">${Math.round(data.main.temp)}°C</p>
-      <p>${w}</p>
-      <p>Humidity: ${data.main.humidity}%</p>
-
-      <button onclick="saveFav()" class="glass btn mt-3">⭐ Save</button>
-    </div>
-  `;
+document.getElementById("details").innerHTML=`
+<div class="glass p-3">Humidity ${data.main.humidity}%</div>
+<div class="glass p-3">Wind ${data.wind.speed} m/s</div>
+<div class="glass p-3">Pressure ${data.main.pressure}</div>
+<div class="glass p-3">Feels ${Math.round(data.main.feels_like)}°C</div>
+`;
 }
 
-/* FORECAST */
-async function fetchForecast(lat,lon){
-  const res = await fetch(
-    `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
-  );
-
-  const data = await res.json();
-
-  const temps = data.list.slice(0,8).map(i=>i.main.temp);
-  const labels = data.list.slice(0,8).map(i=>i.dt_txt.split(" ")[1].slice(0,5));
-
-  if(chart) chart.destroy();
-
-  chart = new Chart(document.getElementById("chart"),{
-    type:"line",
-    data:{
-      labels,
-      datasets:[{
-        label:"Temp °C",
-        data:temps,
-        borderColor:"#00d4ff"
-      }]
-    }
-  });
+function icon(type){
+if(type.includes("Cloud")) return "☁️";
+if(type.includes("Rain")) return "🌧️";
+if(type.includes("Thunder")) return "⛈️";
+if(type.includes("Clear")) return "☀️";
+return "🌤️";
 }
 
-/* THEME */
-function toggleTheme(){
-  document.body.classList.toggle("light");
-  document.body.classList.toggle("dark");
+/* SCROLL ANIMATION */
+const observer=new IntersectionObserver(entries=>{
+entries.forEach(entry=>{
+if(entry.isIntersecting){
+entry.target.classList.add("show");
 }
+});
+});
 
-/* BACKGROUND */
-function setBg(type){
-  document.body.classList.remove("rain","sun","cloud");
+document.querySelectorAll(".fade-up").forEach(el=>observer.observe(el));
 
-  if(type.includes("Rain")) document.body.classList.add("rain");
-  else if(type.includes("Clear")) document.body.classList.add("sun");
-  else document.body.classList.add("cloud");
+/* BACKGROUND PARTICLES */
+for(let i=0;i<25;i++){
+let b=document.createElement("div");
+b.className="bubble";
+b.style.left=Math.random()*100+"%";
+b.style.animationDuration=(5+Math.random()*8)+"s";
+b.style.opacity=Math.random();
+b.style.transform=`scale(${Math.random()*2})`;
+document.getElementById("particles").appendChild(b);
 }
-
-/* FAVORITES */
-function saveFav(){
-  let fav = JSON.parse(localStorage.getItem("fav")) || [];
-  if(!fav.includes(currentCity)) fav.push(currentCity);
-
-  localStorage.setItem("fav",JSON.stringify(fav));
-  renderFav();
-}
-
-function renderFav(){
-  let fav = JSON.parse(localStorage.getItem("fav")) || [];
-
-  document.getElementById("favBox").innerHTML =
-    fav.map(f=>`
-      <button onclick="fetchWeather('${f}')" class="glass btn">${f}</button>
-    `).join("");
-}
-
-renderFav();
-
 </script>
 
 </body>
-</html>
+  </html>
