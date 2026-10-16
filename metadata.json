@@ -1,0 +1,6 @@
+{
+  "name": "SMORK Weather Pro",
+  "description": "Modern iOS and Android inspired live weather experience with real-time OpenWeather integration.",
+  "permissions": [],
+  "capabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
